@@ -32,6 +32,8 @@ func Resolve(root *metadata.Entry, cfg *config.Config) error {
 			return resolveSeriesDir(root, cfg)
 		case metadata.MovieDir:
 			return resolveMovieDir(root, cfg)
+		case metadata.CollectionDir:
+			return resolveCollectionDir(root, cfg)
 		default:
 			return fmt.Errorf("Entry %v has unknown role", root.FileInfo.SourcePath)
 	}
@@ -310,6 +312,31 @@ func resolveMovieDir(entry *metadata.Entry, cfg *config.Config) error {
 	}
 
 	entry.FileInfo.DestPath = basePath
+	return nil
+}
+
+// resolveCollectionDir resolves each movie in a collection as its own root, so every movie
+// gets its own directory under cfg.MoviePath. The collection itself has no destination;
+// its source directory is removed by transfer once its children are moved.
+func resolveCollectionDir(entry *metadata.Entry, cfg *config.Config) error {
+	if entry.Role != metadata.CollectionDir {
+		return fmt.Errorf("Expected CollectionDir role, received %v for node %v", entry.Role.String(), entry.Source())
+	}
+
+	for _, child := range entry.Children {
+		switch child.Role {
+			case metadata.MovieFile:
+				if err := resolveMovieFile("", child, cfg); err != nil {
+					return err
+				}
+			case metadata.MovieDir:
+				if err := resolveMovieDir(child, cfg); err != nil {
+					return err
+				}
+			default:
+				return fmt.Errorf("Unexpected child role for CollectionDir, received role %v for node %v", child.Role.String(), child.Source())
+		}
+	}
 	return nil
 }
 

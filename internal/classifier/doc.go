@@ -19,7 +19,7 @@ To determine role of each entry, and if the overall tree matches a recognized st
 Entries are classified into one of the following roles:
 
 	Files:        SubtitleFile, BonusFile, EpisodeFile, MovieFile
-	Directories:  SubtitleDir, BonusDir, SeasonDir, SeriesDir, MovieDir
+	Directories:  SubtitleDir, BonusDir, SeasonDir, SeriesDir, MovieDir, CollectionDir (root only; two or more movies)
 
 # Pipeline
 

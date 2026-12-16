@@ -113,6 +113,10 @@ func Verify(root *metadata.Entry, cfg *config.Config, logger *slog.Logger) error
 		return fmt.Errorf("verifier: TMDB_API_KEY is not set in config")
 	}
 
+	if root.Role == metadata.CollectionDir {
+		return verifyCollection(root, cfg, lg)
+	}
+
 	if len(root.MediaInfo.Title) == 0 {
 		return fmt.Errorf("verifier: entry %v has no title to verify", root.Source())
 	}
@@ -130,6 +134,31 @@ func Verify(root *metadata.Entry, cfg *config.Config, logger *slog.Logger) error
 	}
 
 	return classifier.Reclassify(root, tmdbType, lg)
+}
+
+// verifyCollection verifies each movie in a [metadata.CollectionDir] independently.
+// Fails the whole collection if any child fails verification or TMDb reports it as tv.
+func verifyCollection(root *metadata.Entry, cfg *config.Config, logger *slog.Logger) error {
+	for _, child := range root.Children {
+		lg := logger.With("child", child.Source())
+
+		if len(child.MediaInfo.Title) == 0 {
+			return fmt.Errorf("verifier: collection entry %v has no title to verify", child.Source())
+		}
+
+		tmdbType, err := verifyEntry(child, cfg, lg)
+		if err != nil {
+			return fmt.Errorf("verifier: collection entry %v: %w", child.Source(), err)
+		}
+		if tmdbType != "movie" {
+			return fmt.Errorf("verifier: collection entry %v matched TMDb %q, expected movie", child.Source(), tmdbType)
+		}
+
+		if err := classifier.Reclassify(child, tmdbType, lg); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // verifyEntry searches TMDb using the preferred media type derived from the current

@@ -14,6 +14,7 @@ import (
 // # Validations
 //	- Returns true if file is unrecognized type
 //	- Returns true if file or directory is a 'sample'
+//	- Returns true if file name is nothing but a website (advertisement, e.g. RARBG.com.mp4)
 // Returns true if path should be filtered and false otherwise.
 func Filter(path string, logger *slog.Logger) bool {
 	lg := logger.With("func", "Filter")
@@ -46,6 +47,11 @@ func Filter(path string, logger *slog.Logger) bool {
 
 	if isJunk(sanitizedName) {
 		lg.Info("Path is junk (advertisement), filtering path", "path", path)
+		return true
+	}
+
+	if !info.IsDir() && isWebsiteOnly(path) {
+		lg.Info("Path is website advertisement, filtering path", "path", path)
 		return true
 	}
 
@@ -97,4 +103,13 @@ func parseJunk(segments []string) string {
 		}
 	}
 	return ""
+}
+
+// isWebsiteOnly determines if a file name, without its extension, is nothing but a website.
+// Such files are advertisements bundled by release groups (e.g. RARBG.com.mp4), not media.
+// [SanitizeName] strips a leading website, so a website-only name leaves no segments.
+func isWebsiteOnly(path string) bool {
+	name := filepath.Base(path)
+	name = strings.TrimSuffix(name, filepath.Ext(name))
+	return len(SanitizeName(name)) == 0
 }

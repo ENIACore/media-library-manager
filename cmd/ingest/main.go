@@ -67,13 +67,11 @@ func ingest(cfg *config.Config, logger *slog.Logger) {
 		transfer.Transfer(root, cfg, logger)
 		remuxFiles(root, cfg, logger)
 
-		if !root.FileInfo.IsDir {
-			root.FileInfo.DestPath = filepath.Dir(root.FileInfo.DestPath)
-		}
-		output = tree(root.FileInfo.DestPath)
 		fmt.Println("")
 		fmt.Println("------------- New Structure")
-		fmt.Println(output)
+		for _, dest := range newStructurePaths(root) {
+			fmt.Println(tree(dest))
+		}
 
 		processedNames = append(processedNames, entry.Name())
 		numSuccess += 1
@@ -124,6 +122,22 @@ func process(entry os.DirEntry, cfg *config.Config, logger *slog.Logger) (*metad
 	}
 
 	return root, nil
+}
+
+// newStructurePaths returns the destination directories to display after transfer.
+// A collection has no destination of its own, so each movie's destination is shown.
+func newStructurePaths(root *metadata.Entry) []string {
+	if root.Role == metadata.CollectionDir {
+		var paths []string
+		for _, child := range root.Children {
+			paths = append(paths, newStructurePaths(child)...)
+		}
+		return paths
+	}
+	if !root.FileInfo.IsDir {
+		return []string{filepath.Dir(root.FileInfo.DestPath)}
+	}
+	return []string{root.FileInfo.DestPath}
 }
 
 func tree(path string) string {

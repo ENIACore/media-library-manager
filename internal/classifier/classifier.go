@@ -8,14 +8,14 @@ import (
 
 // Classify calls recursive helper functions to determine classification for all [metadata.Entry] objects in tree.
 // Classify (and its helper functions) use order of most specificity to ensure proper classification.
-//	Dir order: subtitle > extras (ds, bts, bonus) > season > series > movie
+//	Dir order: subtitle > extras (ds, bts, bonus) > season > series > movie > collection (root only)
 //	File order: subtitle > extras (ds, bts, bonus) > episode > movie
 func Classify(root *metadata.Entry, logger *slog.Logger) error {
 	lg := logger.With("func", "Classify")
 
 	if root.FileInfo.IsDir {
 		isRoot := root.Depth == 0
-		if classifySubtitleDir(root, logger) || (!isRoot && classifyExtrasDir(root, metadata.UnknownRole, logger)) || classifySeasonDir(root, logger) || classifySeriesDir(root, logger) || classifyMovieDir(root, logger) {
+		if classifySubtitleDir(root, logger) || (!isRoot && classifyExtrasDir(root, metadata.UnknownRole, logger)) || classifySeasonDir(root, logger) || classifySeriesDir(root, logger) || classifyMovieDir(root, logger) || (isRoot && classifyCollectionDir(root, logger)) {
 			return nil
 		}
 	} else {
@@ -184,6 +184,42 @@ func classifyMovieDir(entry *metadata.Entry, logger *slog.Logger) bool {
 	entry.Role = metadata.MovieDir
 	lg.Info("Classification determined", "source", entry.Source(), "role", entry.Role.String())
 	return hasMovie
+}
+
+// classifyCollectionDir determines if root entry is [metadata.CollectionDir]: a directory holding
+// two or more movies, each either a loose [metadata.MovieFile] or a [metadata.MovieDir].
+// Each child is later verified, enriched and resolved as its own movie.
+// Loose subtitles or extras at collection level are rejected, since their owning movie is ambiguous.
+// Returns true if successful classification, false otherwise.
+func classifyCollectionDir(entry *metadata.Entry, logger *slog.Logger) bool {
+	lg := logger.With("func", "classifyCollectionDir")
+	if !entry.FileInfo.IsDir || entry.Depth != 0 || entry.Height() > 5 {
+		return false
+	}
+	if entry.MediaInfo.Season != nil || entry.MediaInfo.Episode != nil {
+		return false
+	}
+
+	numMovies := 0
+	for _, child := range entry.Children {
+		if child.FileInfo.IsDir {
+			if !classifyMovieDir(child, logger) {
+				return false
+			}
+		} else {
+			if classifySubtitleFile(child) || classifyDSFile(child) || classifyBTSFile(child) || classifyBonusFile(child) || classifyEpisodeFile(child) || !classifyMovieFile(child) {
+				return false
+			}
+		}
+		numMovies++
+	}
+	if numMovies < 2 {
+		return false
+	}
+
+	entry.Role = metadata.CollectionDir
+	lg.Info("Classification determined", "source", entry.Source(), "role", entry.Role.String(), "movies", numMovies)
+	return true
 }
 
 // Reclassify overrides the role assigned by [Classify] using the authoritative media_type

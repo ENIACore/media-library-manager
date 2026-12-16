@@ -85,7 +85,7 @@ type MediaInfo struct {
 
 ### `metadata.EntryRole`
 Files: `UnknownRole`, `SubtitleFile`, `DSFile`, `BTSFile`, `BonusFile`, `EpisodeFile`, `MovieFile`
-Dirs: `SubtitleDir`, `DSDir`, `BTSDir`, `BonusDir`, `SeasonDir`, `SeriesDir`, `MovieDir`
+Dirs: `SubtitleDir`, `DSDir`, `BTSDir`, `BonusDir`, `SeasonDir`, `SeriesDir`, `MovieDir`, `CollectionDir` (root only: 2+ movies, each verified/enriched/resolved as its own movie)
 
 ### `metadata.ContentType`
 `UnknownType`, `Video`, `Subtitle`

@@ -20,6 +20,14 @@ func Enrich(root *metadata.Entry, logger *slog.Logger) error {
 	switch root.Role {
 	case metadata.SubtitleDir, metadata.DSDir, metadata.BTSDir, metadata.BonusDir, metadata.UnknownRole:
 		return fmt.Errorf("Unexpected entry %v at root level", root.FileInfo.SourcePath)
+	case metadata.CollectionDir:
+		// Each movie in a collection is enriched as its own root.
+		for _, child := range root.Children {
+			if err := Enrich(child, logger); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
 
 	enrichSubtitleFiles(root, metadata.MediaInfo{})

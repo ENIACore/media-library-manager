@@ -19,6 +19,7 @@ const (
 	SeasonDir
 	SeriesDir
 	MovieDir
+	CollectionDir
 )
 
 // String returns the string representation of EntryRole for logging purposes.
@@ -52,6 +53,8 @@ func (r EntryRole) String() string {
 		return "SERIES_DIR"
 	case MovieDir:
 		return "MOVIE_DIR"
+	case CollectionDir:
+		return "COLLECTION_DIR"
 	default:
 		return "INVALID"
 	}
