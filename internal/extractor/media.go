@@ -2,6 +2,7 @@ package extractor
 
 import (
 	"log/slog"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -20,7 +21,12 @@ func ExtractMedia(path string, logger *slog.Logger) metadata.MediaInfo {
 
 	sanitizedName := SanitizeName(path)
 
-	title := extractTitle(sanitizedName)
+	// A year in parentheses/brackets, e.g. "Deadpool 2 (2018) Super Duper Cut", reliably ends the title.
+	// Without this, unknown words after the year cause the year to be folded into the title.
+	title := extractBracketedYearTitle(path)
+	if title == nil {
+		title = extractTitle(sanitizedName)
+	}
 	sanitizedName = sanitizedName[len(title):]
 
 	mediaInfo.Title = title
@@ -121,6 +127,29 @@ func extractTitle(segments []string) []string {
 	return title
 }
 
+// bracketedYearPattern matches a year wrapped in parentheses or brackets, e.g. "(2018)" or "[2018]".
+var bracketedYearPattern = regexp.MustCompile(`[(\[]\s*(\d{4})\s*[)\]]`)
+
+// extractBracketedYearTitle returns the title from the text before the first bracketed year in the file name.
+// Returns nil if there is no valid bracketed year or nothing usable precedes it, so the caller can fall back to extractTitle.
+func extractBracketedYearTitle(path string) []string {
+	name := filepath.Base(path)
+	loc := bracketedYearPattern.FindStringSubmatchIndex(name)
+	if loc == nil || parseYear(name[loc[2]:loc[3]]) == nil {
+		return nil
+	}
+	prefix := SanitizeName(name[:loc[0]])
+	if len(prefix) == 0 || prefix[0] == "" {
+		return nil
+	}
+	// Run the normal title logic on the prefix so edition words and terminators are still handled
+	title := extractTitle(prefix)
+	if len(title) == 0 {
+		return nil
+	}
+	return title
+}
+
 // skipSegmentCount returns the number of segments consumed by the first matching edition, BTS, or DS pattern.
 func skipSegmentCount(segments []string) int {
 	allGroups := [][]patterns.CompiledPatternGroup{
@@ -150,7 +179,10 @@ func extractYear(segments []string) *int {
 		if isStrictTerminator(candidates) {
 			return year
 		}
-		year = parseYear(segment)
+		// Keep the first year found: later non-year words must not reset it (e.g. "2010.EXTENDED.1080P")
+		if year == nil {
+			year = parseYear(segment)
+		}
 	}
 	return year
 }

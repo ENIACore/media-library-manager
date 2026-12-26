@@ -316,6 +316,7 @@ var EditionPatternGroups = []PatternGroup{
 	{Key: `Collectors`, Patterns: []Pattern{`COLLECTORS`, `COLLECTORS\.EDITION`}},
 	{Key: `Limited`, Patterns: []Pattern{`LIMITED`, `LIMITED\.EDITION`}},
 	{Key: `FinalCut`, Patterns: []Pattern{`FINAL\.CUT`}},
+	{Key: `SuperDuperCut`, Patterns: []Pattern{`SUPER\.DUPER\.CUT`}},
 	{Key: `IMAX`, Patterns: []Pattern{`IMAX`}},
 	{Key: `OpenMatte`, Patterns: []Pattern{`OPEN\.MATTE`, `OPENMATTE`}},
 	{Key: `3D`, Patterns: []Pattern{`3D`, `HSBS`, `HOU`, `HALF\.SBS`, `FULL\.SBS`}},
